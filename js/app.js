@@ -119,7 +119,7 @@ function viewStation(id) {
   const p = sp(id); p.last = Date.now(); save();
   const steps = [];
   if (st.video) steps.push({ key: 'video', title: 'תדריך משימה (סרטון)', meta: st.video.title, done: p.video, color: '#7c5cd6' });
-  if (st.game) steps.push({ key: 'game', title: st.game.title, meta: p.game.stars ? starsHTML(p.game.stars) : 'מרכיבים חלקים בגוף הטיל', done: p.game.stars > 0, color: '#ff8a3d' });
+  if (st.game) steps.push({ key: 'game', title: st.game.title, meta: p.game.stars ? starsHTML(p.game.stars) : (st.game.sub || ''), done: p.game.stars > 0, color: '#ff8a3d' });
   if (st.quiz) steps.push({ key: 'quiz', title: st.quiz.title, meta: p.quiz.stars ? starsHTML(p.quiz.stars) : `${st.quiz.count} שאלות`, done: p.quiz.stars > 0, color: '#22a6b3' });
   h(`<h1>משימה ${STATIONS.indexOf(st) + 1}: ${st.mission}</h1><p class="sub">${st.title}<br>${st.intro || ''}</p>
     <div class="steps">${steps.map((s, i) => `
@@ -151,62 +151,40 @@ function viewVideo(id) {
 function viewGame(id) {
   const st = STATIONS.find(s => s.id === id); activeStation = id;
   const rounds = st.game.rounds;
-  let r = 0, mistakes = 0, roundMistakes = 0;
+  let r = 0, mistakes = 0, roundMistakes = 0, locked = false;
 
   function render() {
-    const R = rounds[r];
-    roundMistakes = 0;
-    let body;
-    if (R.type === 'fill') {
-      const msg = R.n === R.parts ? `בנו את כל גוף הטיל – ${LTR(F(R.n, R.parts))}` : `בנו ${LTR(F(R.n, R.parts))} מגוף הטיל`;
-      body = `<div class="prompt">${msg}</div>${stickHTML({ parts: R.parts })}
-        <div class="stick-label">גוף הטיל מחולק ל־${R.parts} חלקים שווים. לחצו על חלק כדי להרכיב אותו.</div>`;
-    } else {
-      const [tp, tn] = R.top;
-      body = `<div class="prompt">בנו בטיל התחתון חלק <u>שווה</u> למה שבנוי בטיל העליון</div>
-        ${stickHTML({ parts: tp, filled: tn, readonly: true, small: true })}
-        <div class="stick-label">${LTR(F(tn, tp))}</div>
-        ${stickHTML({ parts: R.bottom })}
-        <div class="stick-label">הטיל התחתון מחולק ל־${R.bottom} חלקים</div>`;
-    }
+    const R = rounds[r], G = GAME_TYPES[R.type];
+    roundMistakes = 0; locked = false;
     h(`<h2>🔧 ${st.game.title}</h2>
       <div class="progress"><div style="width:${(r / rounds.length) * 100}%"></div></div>
-      <div class="card" id="card">${body}
+      <div class="card" id="card">${G.html(R)}
         <div class="feedback" id="fb"></div>
-        <div class="row"><button class="btn orange" id="check">בדיקה ✓</button></div>
+        ${G.choice ? '' : '<div class="row"><button class="btn orange" id="check">בדיקה ✓</button></div>'}
       </div>`);
-    const sticks = $$('.stick:not(.readonly)');
-    sticks.forEach(bindStick);
-    $('#check').onclick = () => check(R, sticks[0]);
+    const card = $('#card');
+    if (G.bind) G.bind(card, R);
+    if (G.choice) $$('.opt', card).forEach(b => b.onclick = () => check(R, +b.dataset.k, b));
+    else $('#check').onclick = () => check(R);
   }
 
-  function check(R, stick) {
-    const c = countOn(stick);
-    const fb = $('#fb');
-    let ok, hint = '';
-    if (R.type === 'fill') {
-      ok = c === R.n;
-      hint = c > R.n ? 'הרכבתם יותר מדי חלקים' : 'צריך להרכיב עוד';
-      if (roundMistakes >= 1) hint = `המונה הוא ${R.n} – הרכיבו ${R.n} חלקים בדיוק`;
-    } else {
-      const [tp, tn] = R.top;
-      ok = c * tp === tn * R.bottom;
-      const need = tn * R.bottom / tp;
-      hint = c * tp > tn * R.bottom ? 'יותר מדי – השוו לאורך הבנוי בטיל העליון' : 'עוד קצת – השוו לאורך הבנוי בטיל העליון';
-      if (roundMistakes >= 1) hint = `רמז: צריך ${need} חלקים בנויים`;
-    }
-    if (ok) {
+  function check(R, k, btn) {
+    if (locked) return;
+    const G = GAME_TYPES[R.type], card = $('#card'), fb = $('#fb');
+    const res = G.check(card, R, roundMistakes, k);
+    if (res.ok) {
+      locked = true;
       Sound.good();
+      if (btn) btn.classList.add('correct');
       fb.className = 'feedback good';
-      fb.innerHTML = pick(['נכון! 🎉', 'מצוין! ⭐', 'כל הכבוד! 👏', 'בדיוק! 🙌']) +
-        (R.type === 'equal' ? ` &nbsp; ${LTR(F(R.top[1], R.top[0]) + ' = ' + F(c, R.bottom))}` : '');
-      $('#check').disabled = true;
-      $$('.seg').forEach(b => b.disabled = true);
-      setTimeout(() => { r++; r < rounds.length ? render() : finish(); }, 1500);
+      fb.innerHTML = pick(['נכון! 🎉', 'מצוין! ⭐', 'כל הכבוד! 👏', 'בדיוק! 🙌']) + (res.msg ? `<div class="fb-msg">${res.msg}</div>` : '');
+      $$('button', card).forEach(b => b.disabled = true);
+      setTimeout(() => { r++; r < rounds.length ? render() : finish(); }, res.msg ? 2200 : 1500);
     } else {
       Sound.bad(); mistakes++; roundMistakes++;
-      fb.className = 'feedback bad'; fb.textContent = hint;
-      const card = $('#card'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      if (btn) { btn.classList.add('wrong'); btn.disabled = true; }
+      fb.className = 'feedback bad'; fb.textContent = res.hint;
+      card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
     }
   }
 
@@ -214,11 +192,11 @@ function viewGame(id) {
     const stars = mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1;
     const p = sp(id); p.game.plays++; p.game.stars = Math.max(p.game.stars, stars); save();
     Sound.win(); confetti();
-    h(`<h1>גוף הטיל הורכב! 🔧</h1>
+    h(`<h1>${st.game.done || 'השלב הושלם!'} 🔧</h1>
       <div class="result-stars">${starsHTML(stars)}</div>
       <p class="sub">${mistakes === 0 ? 'בלי אף טעות – אלופים!' : `${mistakes} טעויות בדרך – וזה בסדר, ככה לומדים`}</p>
       <div class="row">
-        <button class="btn green" data-go="#/s/${id}/quiz">לבדיקת המהנדסים ▶</button>
+        <button class="btn green" data-go="#/s/${id}/quiz">ל${st.quiz.title} ▶</button>
         <button class="btn ghost" id="again">שוב 🔁</button>
       </div>`);
     $('#again').onclick = () => viewGame(id);
@@ -242,7 +220,7 @@ function viewQuiz(id) {
       <div class="card">
         <div class="sub" style="margin:0">שאלה ${i + 1} מתוך ${qs.length}</div>
         <div class="prompt">${q.prompt}</div>
-        ${vis ? `<div class="q-visual">${vis}</div>` : ''}
+        ${vis ? `<div class="q-visual">${vis}</div>` : ''}${q.extra || ''}
         <div class="options">${q.options.map((o, k) => `<button class="opt" data-k="${k}">${o.html}</button>`).join('')}</div>
         <div class="feedback" id="fb"></div>
         <div class="row" id="nextRow" style="display:none"><button class="btn" id="next">${i + 1 < qs.length ? 'הבא ◀' : 'לתוצאות 🏁'}</button></div>
@@ -277,6 +255,8 @@ function viewQuiz(id) {
     save();
     if (stars > 0) { Sound.win(); confetti(stars * 40); }
     const doneNow = complete(st);
+    const allDone = STATIONS.every(x => hasContent(x) && complete(x));
+    if (stars > 0 && allDone && st === STATIONS[STATIONS.length - 1]) return finale(score, n, stars);
     h(`<h1>${stars === 0 ? 'כמעט! ננסה שוב?' : doneNow ? `משימה הושלמה! 🚀` : 'כל הכבוד!'}</h1>
       ${stars > 0 && doneNow ? `<p class="sub" style="font-size:1.2rem">${st.mission} הותקן בטיל החץ!</p><div class="center">${rocketSVG(STATIONS.filter(x => hasContent(x) && complete(x)).map(x => x.part), true)}</div>` : ''}
       <div class="result-stars">${starsHTML(stars)}</div>
@@ -288,6 +268,18 @@ function viewQuiz(id) {
     $('#again').onclick = () => viewQuiz(id);
   }
   render();
+}
+
+function finale(score, n, stars) {
+  Sound.win(); setTimeout(() => Sound.win(), 700); confetti(200);
+  h(`<div class="finale">
+      <div class="finale-burst"></div>
+      <h1>יירוט מושלם! 💥</h1>
+      <p class="sub" style="font-size:1.25rem">טיל החץ נבנה, שוגר ויירט את המטרה מחוץ לאטמוספירה.<br>השלמתם את כל 5 המשימות!</p>
+      <div class="result-stars">${starsHTML(stars)}</div>
+      <p class="sub">${score} תשובות נכונות מתוך ${n} בבדיקה האחרונה · סה״כ ${totalStars()} ⭐</p>
+      <div class="row"><button class="btn green" data-go="#/">לצפות ביירוט במפה 🚀</button></div>
+    </div>`);
 }
 
 function viewParents() {
