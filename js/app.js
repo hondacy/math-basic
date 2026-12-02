@@ -93,10 +93,11 @@ function viewMap() {
     const p = sp(st.id);
     const stars = (p.game.stars || 0) + (p.quiz.stars || 0);
     const state = done ? 'done' : ok ? 'current' : 'locked';
-    const status = !hasContent(st) ? 'בקרוב' : !ok ? '🔒 נעול' : done ? `הותקן! ${stars} ⭐` : stars ? `בעבודה… ${stars} ⭐` : 'לחצו להתחיל';
+    const building = !hasContent(st) && (i === 0 || complete(STATIONS[i - 1]));
+    const status = building ? '🚧 בבנייה – בקרוב!' : !hasContent(st) ? 'בקרוב' : !ok ? '🔒 נעול' : done ? `הותקן! ${stars} ⭐` : stars ? `בעבודה… ${stars} ⭐` : 'לחצו להתחיל';
     return `<button class="mk ${state} tag-${STATION_TAG[i]}" style="left:${x / SCENE_W * 100}%;top:${y / SCENE_H * 100}%"
         ${ok ? `data-go="#/s/${st.id}"` : 'disabled'} aria-label="משימה ${i + 1}: ${st.mission}">
-      <span class="dot" style="--c:${st.color}">${done ? '✓' : ok ? st.emoji : '🔒'}</span>
+      <span class="dot" style="--c:${st.color}">${done ? '✓' : ok ? st.emoji : building ? '🚧' : '🔒'}</span>
       <span class="tag"><b>משימה ${i + 1}</b><span>${st.mission}</span><small>${st.title} · ${status}</small></span>
     </button>`;
   }).join('');
