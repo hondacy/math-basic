@@ -1,7 +1,7 @@
 // Caches the app shell so the site opens fast and works offline.
 // Videos are not cached here (they stream from the server).
-const CACHE = 'mm-shell-v2';
-const SHELL = ['./', 'index.html', 'css/style.css', 'js/sound.js', 'js/data.js', 'js/app.js',
+const CACHE = 'mm-shell-v3';
+const SHELL = ['./', 'index.html', 'css/style.css', 'js/sound.js', 'js/data.js', 'js/scene.js', 'js/app.js',
   'manifest.webmanifest', 'img/icon.svg', 'img/icon-192.png', 'img/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

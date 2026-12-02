@@ -199,3 +199,76 @@ input.gate { font-size: 1.4rem; padding: 10px; width: 120px; text-align: center;
 @keyframes lift { 50% { transform: translateY(-10px); } }
 .build-text { max-width: 220px; color: var(--muted); line-height: 1.5; }
 .build-text b { color: var(--ink); font-size: 1.15rem; }
+
+/* ===== home scene ===== */
+.map-head { text-align: center; }
+.map-head .sub b { color: var(--ink); }
+.scene {
+  position: relative; width: 100%; max-width: 480px; margin: 0 auto;
+  aspect-ratio: 400 / 1300; border-radius: 28px; overflow: hidden;
+  box-shadow: 0 10px 30px rgba(20, 32, 90, .25);
+}
+.scene-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.twinkle { animation: twinkle 2.6s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .15; } }
+.cloud { animation: drift 14s ease-in-out infinite alternate; }
+.cloud.c2 { animation-duration: 18s; animation-direction: alternate-reverse; }
+.cloud.c3 { animation-duration: 11s; }
+@keyframes drift { to { transform: translateX(26px); } }
+.plane { animation: fly 22s linear infinite; }
+@keyframes fly { from { transform: translate(-60px, 820px); } to { transform: translate(460px, 790px); } }
+.signal { animation: signal 1.8s ease-in-out infinite; }
+@keyframes signal { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+.radar { animation: radar 3s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes radar { 50% { transform: scaleX(-1); } }
+.sat { animation: sat 6s ease-in-out infinite alternate; }
+@keyframes sat { to { transform: translate(40px, -30px) rotate(12deg); } }
+.trail { filter: drop-shadow(0 0 6px rgba(255, 200, 60, .8)); }
+.target { animation: pulse 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes pulse { 50% { opacity: .55; } }
+.burst .rays { animation: rays 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes rays { 0%, 100% { transform: scale(.85) rotate(0deg); opacity: .9; } 50% { transform: scale(1.1) rotate(8deg); opacity: 1; } }
+.burst .shock { animation: shock 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.burst .shock.s2 { animation-delay: 1.2s; }
+@keyframes shock { from { transform: scale(.3); opacity: 1; } to { transform: scale(2.1); opacity: 0; } }
+.burst .spark { animation: spark 1.6s ease-in-out infinite; }
+@keyframes spark { 50% { opacity: .1; } }
+.burst .fireball { animation: rays 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+/* mission markers */
+.mk {
+  position: absolute; transform: translate(-50%, -50%); z-index: 2;
+  border: none; background: none; padding: 0; display: block;
+}
+.mk .dot {
+  position: relative; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%;
+  background: var(--c); color: #fff; font-size: 1.9rem; font-weight: 800;
+  border: 5px solid #fff; box-shadow: 0 6px 0 rgba(0, 0, 0, .2), 0 0 0 4px rgba(45, 52, 84, .25);
+}
+.mk.locked .dot { background: #9aa0b8; filter: saturate(.3); }
+.mk.done .dot { background: var(--green); }
+.mk.current .dot::after {
+  content: ''; position: absolute; inset: -12px; border-radius: 50%;
+  border: 4px solid #ffc83c; animation: ring 1.6s ease-out infinite;
+}
+@keyframes ring { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+.mk .tag {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 150px; padding: 8px 12px; border-radius: 16px; text-align: right;
+  background: rgba(255, 255, 255, .94); box-shadow: 0 4px 14px rgba(0, 0, 0, .18);
+  display: flex; flex-direction: column; gap: 1px; line-height: 1.25;
+}
+.mk.tag-left .tag { right: 80px; }
+.mk.tag-right .tag { left: 80px; }
+.mk .tag b { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.mk .tag span { font-weight: 800; font-size: 1.05rem; color: var(--ink); }
+.mk .tag small { color: var(--muted); font-size: .8rem; }
+.mk.locked .tag { opacity: .8; }
+.mk:not([disabled]):active .dot { transform: translateY(3px); }
+@media (max-width: 420px) {
+  .mk .dot { width: 58px; height: 58px; font-size: 1.6rem; }
+  .mk .tag { width: 136px; padding: 7px 10px; }
+  .mk.tag-left .tag { right: 68px; }
+  .mk.tag-right .tag { left: 68px; }
+}
+@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } }

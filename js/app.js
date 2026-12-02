@@ -84,26 +84,32 @@ function rocketSVG(done, big = false) {
 function viewMap() {
   activeStation = null;
   const doneParts = STATIONS.filter(st => hasContent(st) && complete(st)).map(st => st.part);
-  let html = `<h1>בונים את טיל החץ!</h1>
-    <div class="rocket-build">${rocketSVG(doneParts)}
-      <div class="build-text"><b>${doneParts.length} מתוך ${STATIONS.length}</b> חלקים הותקנו בטיל.<br>כל משימה מוסיפה לטיל חלק חדש.</div></div>
-    <div class="map">`;
-  STATIONS.forEach((st, i) => {
+  let reached = 0;
+  STATIONS.forEach((st, i) => { if (hasContent(st) && unlocked(i)) reached = i; });
+  const markers = STATIONS.map((st, i) => {
+    const [x, y] = STATION_POS[i];
     const ok = unlocked(i) && hasContent(st);
+    const done = hasContent(st) && complete(st);
     const p = sp(st.id);
     const stars = (p.game.stars || 0) + (p.quiz.stars || 0);
-    const meta = `${st.title} · ` + (!hasContent(st) ? 'בקרוב…' : !ok ? '🔒 סיימו את המשימה הקודמת' : complete(st) ? `הותקן! ${stars} ⭐` : stars ? `בעבודה… ${stars} ⭐` : 'מוכנים להתחיל');
-    if (i > 0) html += `<div class="path"></div>`;
-    html += `<button class="station ${ok ? '' : 'locked'}" ${ok ? `data-go="#/s/${st.id}"` : 'disabled'}>
-      <div class="bubble" style="background:${st.color}">${ok || !hasContent(st) ? st.emoji : '🔒'}</div>
-      <div class="info"><div class="title">משימה ${i + 1}: ${st.mission}</div><div class="meta">${meta}</div></div>
+    const state = done ? 'done' : ok ? 'current' : 'locked';
+    const status = !hasContent(st) ? 'בקרוב' : !ok ? '🔒 נעול' : done ? `הותקן! ${stars} ⭐` : stars ? `בעבודה… ${stars} ⭐` : 'לחצו להתחיל';
+    return `<button class="mk ${state} tag-${STATION_TAG[i]}" style="left:${x / SCENE_W * 100}%;top:${y / SCENE_H * 100}%"
+        ${ok ? `data-go="#/s/${st.id}"` : 'disabled'} aria-label="משימה ${i + 1}: ${st.mission}">
+      <span class="dot" style="--c:${st.color}">${done ? '✓' : ok ? st.emoji : '🔒'}</span>
+      <span class="tag"><b>משימה ${i + 1}</b><span>${st.mission}</span><small>${st.title} · ${status}</small></span>
     </button>`;
-  });
-  html += `</div>
+  }).join('');
+  h(`<div class="map-head">
+      <h1>בונים את טיל החץ!</h1>
+      <p class="sub">מתחילים במעבדה למטה וטסים עד החלל.<br><b>${doneParts.length} מתוך ${STATIONS.length}</b> חלקים כבר הותקנו בטיל שעל כן השיגור.</p>
+    </div>
+    <div class="scene">${sceneSVG(doneParts, doneParts.length, reached)}${markers}</div>
     <div class="row"><button class="btn ghost" id="muteBtn">${Sound.muted ? '🔇 צלילים כבויים' : '🔊 צלילים פועלים'}</button></div>
-    <button class="parents-link" data-go="#/parents">אזור הורים</button>`;
-  h(html);
+    <button class="parents-link" data-go="#/parents">אזור הורים</button>`);
   $('#muteBtn').onclick = (e) => { const m = Sound.toggleMute(); e.target.textContent = m ? '🔇 צלילים כבויים' : '🔊 צלילים פועלים'; };
+  const cur = $('.mk.current') || $$('.mk.done').pop();
+  if (cur) setTimeout(() => cur.scrollIntoView({ block: 'center', behavior: 'smooth' }), 150);
 }
 
 function viewStation(id) {
