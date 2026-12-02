@@ -205,7 +205,7 @@ input.gate { font-size: 1.4rem; padding: 10px; width: 120px; text-align: center;
 .map-head .sub b { color: var(--ink); }
 .scene {
   position: relative; width: 100%; max-width: 480px; margin: 0 auto;
-  aspect-ratio: 400 / 1300; border-radius: 28px; overflow: hidden;
+  aspect-ratio: 400 / 1400; border-radius: 28px; overflow: hidden;
   box-shadow: 0 10px 30px rgba(20, 32, 90, .25);
 }
 .scene-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -216,7 +216,7 @@ input.gate { font-size: 1.4rem; padding: 10px; width: 120px; text-align: center;
 .cloud.c3 { animation-duration: 11s; }
 @keyframes drift { to { transform: translateX(26px); } }
 .plane { animation: fly 22s linear infinite; }
-@keyframes fly { from { transform: translate(-60px, 820px); } to { transform: translate(460px, 790px); } }
+@keyframes fly { from { transform: translate(-70px, 820px); } to { transform: translate(460px, 790px); } }
 .signal { animation: signal 1.8s ease-in-out infinite; }
 @keyframes signal { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
 .radar { animation: radar 3s linear infinite; transform-box: fill-box; transform-origin: center; }
@@ -364,3 +364,67 @@ input.gate { font-size: 1.4rem; padding: 10px; width: 120px; text-align: center;
   .key b { font-size: 1.3rem; }
   .hexpart { width: 84px; height: 74px; }
 }
+
+/* ===== the mole ===== */
+.mole {
+  position: absolute; transform: translate(-50%, -50%); width: 22%; aspect-ratio: 120 / 100;
+  border: none; background: none; padding: 0; z-index: 3; cursor: pointer;
+  animation: moleBob 2.6s ease-in-out infinite;
+}
+.mole svg { width: 100%; height: 100%; display: block; overflow: visible; }
+@keyframes moleBob { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, -56%); } }
+.mole .paw { transform-box: fill-box; transform-origin: center; animation: dig .5s ease-in-out infinite alternate; }
+.mole .pr { animation-delay: .25s; }
+@keyframes dig { to { transform: translateY(-5px) rotate(-14deg); } }
+.mole .eyes { transform-box: fill-box; transform-origin: center; animation: blink 4s infinite; }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+.mole.pop { animation: molePop .45s ease-out, moleBob 2.6s ease-in-out .45s infinite; }
+@keyframes molePop { 40% { transform: translate(-50%, -70%) scale(1.12); } }
+.mole.laugh svg { animation: laugh .2s linear 6; }
+@keyframes laugh { 50% { transform: rotate(-6deg) translateY(-3px); } }
+.mole .dirt { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #c9a36b; bottom: 6%; opacity: 0; }
+.mole .d1 { left: 4%; animation: dirt 1.4s ease-out infinite; }
+.mole .d2 { right: 4%; animation: dirt 1.4s ease-out .5s infinite; --dx: 18px; }
+.mole .d3 { left: 20%; animation: dirt 1.4s ease-out .9s infinite; --dx: -14px; }
+@keyframes dirt { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(var(--dx, -20px), -26px); } }
+.mole-hint {
+  position: absolute; transform: translate(-50%, -50%); z-index: 3; pointer-events: none;
+  background: #fff; border-radius: 14px; padding: 4px 10px; font-weight: 800; font-size: .9rem; white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0,0,0,.2); animation: hintPulse 1.4s ease-in-out infinite;
+}
+@keyframes hintPulse { 50% { transform: translate(-50%, -62%); } }
+.mole-bubble {
+  position: absolute; z-index: 4; left: 4%; right: 4%; bottom: 13%;
+  background: #fff; border: 4px solid var(--ink); border-radius: 22px; padding: 12px 14px; text-align: center;
+  box-shadow: 0 8px 20px rgba(0,0,0,.25); animation: bubbleIn .3s ease-out; cursor: pointer;
+}
+.mole-bubble::after {
+  content: ''; position: absolute; bottom: -16px; left: 30%; width: 24px; height: 24px; background: #fff;
+  border-right: 4px solid var(--ink); border-bottom: 4px solid var(--ink); transform: rotate(45deg);
+}
+.mole-bubble.more { background: #fff8e0; }
+.mole-bubble.more::after { background: #fff8e0; }
+@keyframes bubbleIn { from { transform: scale(.6); opacity: 0; } }
+.mb-setup { font-weight: 800; font-size: 1.05rem; line-height: 1.4; }
+.mb-punch { margin-top: 6px; color: var(--purple); font-weight: 800; font-size: 1.05rem; line-height: 1.4; min-height: 1.4em; opacity: 0; transform: translateY(6px); transition: .35s; }
+.mb-punch.show { opacity: 1; transform: none; }
+.mb-punch:empty::before { content: '…'; opacity: .5; }
+
+/* ===== birds ===== */
+.bird { position: absolute; transform: translate(-50%, -50%); width: 11%; border: none; background: none; padding: 0; z-index: 3; cursor: pointer; }
+.bird-body { display: block; transform-origin: 50% 60%; }
+.bird svg { width: 100%; display: block; overflow: visible; }
+.bird:not(.hit) { animation: perch 2.2s ease-in-out infinite; }
+.bird.flyer:not(.hit) { animation: hover 5s ease-in-out infinite; }
+@keyframes perch { 50% { transform: translate(-50%, -58%); } }
+@keyframes hover { 0%, 100% { transform: translate(-50%, -50%); } 25% { transform: translate(-30%, -70%); } 50% { transform: translate(-10%, -50%); } 75% { transform: translate(-30%, -30%); } }
+.bird .bwing { transform-box: fill-box; transform-origin: 50% 100%; animation: flap .35s ease-in-out infinite alternate; }
+@keyframes flap { to { transform: scaleY(-.7); } }
+.bird.hit .bwing { animation-duration: .12s; }
+.bird .xeye { display: none; }
+.bird.ko .xeye { display: inline; }
+.bird.ko .beye { display: none; }
+.bird.ko .bwing { animation: none; }
+.bird .stars-ring { position: absolute; left: 50%; top: 0; transform: translateX(-50%); font-size: .8rem; white-space: nowrap; opacity: 0; pointer-events: none; }
+.bird.ko .stars-ring { opacity: 1; animation: dizzyStars 1s linear infinite; }
+@keyframes dizzyStars { 0% { transform: translate(-50%, var(--fy, 0)) rotate(0); } 100% { transform: translate(-50%, var(--fy, 0)) rotate(360deg); } }

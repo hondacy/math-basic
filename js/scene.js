@@ -1,7 +1,10 @@
 // ===== Home-screen scene: from the rocket lab on the ground up to an interception in space =====
-// Coordinates are in a 400 x 1300 viewBox. Station markers are HTML buttons placed on top (percent positions).
+// Coordinates are in a 400 x 1400 viewBox. Station markers are HTML buttons placed on top (percent positions).
 
-const SCENE_W = 400, SCENE_H = 1300;
+const SCENE_W = 400, SCENE_H = 1400;
+const GROUND_Y = 1205;          // where knocked-out birds land
+const MOLE_POS = [130, 1322];    // the mole's tunnel
+const BIRD_POS = [[236, 1080], [192, 1110], [282, 1116]];
 // bottom (mission 1) -> top (mission 5)
 const STATION_POS = [[246, 985], [118, 835], [282, 675], [116, 520], [282, 345]];
 const STATION_TAG = ['left', 'right', 'left', 'right', 'left'];
@@ -53,6 +56,17 @@ function dish(x, y, s, flip = false) {
         <path d="M-24,-22 Q0,-40 24,-22" stroke="#ffc83c" stroke-width="3" fill="none"/>
       </g>
     </g>
+  </g>`;
+}
+
+function tree(x, base, s) {
+  return `<g transform="translate(${x},${base}) scale(${s})">
+    <rect x="-6" y="-46" width="12" height="48" rx="3" fill="#8a5f33" stroke="#2d3454" stroke-width="3"/>
+    <circle cx="0" cy="-74" r="34" fill="#3cb371" stroke="#2d3454" stroke-width="3"/>
+    <circle cx="-20" cy="-58" r="20" fill="#3cb371" stroke="#2d3454" stroke-width="3"/>
+    <circle cx="20" cy="-58" r="20" fill="#3cb371" stroke="#2d3454" stroke-width="3"/>
+    <circle cx="0" cy="-68" r="26" fill="#45c27d"/>
+    <circle cx="-12" cy="-84" r="5" fill="#f05478"/><circle cx="14" cy="-70" r="5" fill="#f05478"/><circle cx="-4" cy="-60" r="4" fill="#f05478"/>
   </g>`;
 }
 
@@ -148,15 +162,32 @@ function sceneSVG(doneParts, doneCount, reached) {
 
   <!-- sky -->
   ${cloud(70, 640, 1.0, 'c1')}${cloud(330, 760, 0.8, 'c2')}${cloud(220, 830, 0.6, 'c3')}${cloud(60, 900, 0.75, 'c2')}${cloud(320, 1000, 0.55, 'c1')}
+  <!-- plane: nose on the right, tail fin on the left, wings swept back - it flies to the right -->
   <g class="plane" transform="translate(110,820)">
-    <path d="M0,0 L34,0 L42,-4 L34,4 L0,4 Z" fill="#fff" stroke="#6b7190" stroke-width="1.5"/>
-    <path d="M14,0 L22,-12 L26,-12 L22,0 Z M14,4 L22,14 L26,14 L22,4 Z" fill="#dfe6f2" stroke="#6b7190" stroke-width="1.5"/>
+    <path d="M3,-4 L-1,-15 L6,-15 L14,-4 Z" fill="#f05478" stroke="#6b7190" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M26,0 L13,-13 L19,-13 L34,0 Z" fill="#c9d3e6" stroke="#6b7190" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M2,-4 H40 Q50,-4 50,0 Q50,4 40,4 H2 Q-1,4 -1,0 Q-1,-4 2,-4 Z" fill="#fff" stroke="#6b7190" stroke-width="1.5"/>
+    ${[14, 20, 26, 32].map(x => `<circle cx="${x}" cy="-0.5" r="1.4" fill="#3a6fc4"/>`).join('')}
+    <path d="M43,-3 Q48,-3 48.5,0 L43,0 Z" fill="#3a6fc4"/>
+    <path d="M26,3 L15,15 L21,15 L34,3 Z" fill="#dfe6f2" stroke="#6b7190" stroke-width="1.5" stroke-linejoin="round"/>
   </g>
 
   <!-- ground -->
   <path d="M0,1170 Q100,1140 200,1165 T400,1160 L400,1300 L0,1300 Z" fill="#9fd67a"/>
   <path d="M0,1205 Q120,1185 240,1210 T400,1205 L400,1300 L0,1300 Z" fill="#7cc25a"/>
-  <rect x="0" y="1250" width="${SCENE_W}" height="50" fill="#c9a36b"/>
+  <!-- underground -->
+  <path d="M0,1236 Q100,1226 200,1238 T400,1234 L400,1400 L0,1400 Z" fill="#b98a55"/>
+  <path d="M0,1290 Q120,1280 240,1296 T400,1290 L400,1400 L0,1400 Z" fill="#a0723f"/>
+  <path d="M0,1360 Q140,1350 260,1366 T400,1362 L400,1400 L0,1400 Z" fill="#8a5f33"/>
+  <path d="M0,1236 Q100,1226 200,1238 T400,1234" fill="none" stroke="#5fa843" stroke-width="5"/>
+  ${[[30, 1262, 7], [370, 1270, 9], [250, 1385, 8], [345, 1340, 6], [20, 1375, 7], [210, 1300, 5]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r * 1.4}" ry="${r}" fill="#7a5a3a" opacity=".7"/>`).join('')}
+  <path d="M236,1238 q-6,20 4,36 M236,1238 q10,16 2,30 M272,1238 q4,18 -4,30" stroke="#6b4a2b" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- mole tunnel -->
+  <path d="M40,1328 Q60,1296 130,1300 Q205,1302 225,1330 Q205,1356 130,1354 Q60,1356 40,1328 Z" fill="#5a3b1f"/>
+  <path d="M215,1318 Q250,1290 262,1240" stroke="#5a3b1f" stroke-width="20" fill="none" stroke-linecap="round"/>
+  <ellipse cx="264" cy="1240" rx="16" ry="5" fill="#5a3b1f"/>
+  <!-- trees -->
+  ${tree(238, 1200, 1)}${tree(274, 1198, 0.72)}
   <!-- lab building -->
   <g transform="translate(18,1092)">
     <rect x="0" y="20" width="132" height="92" rx="6" fill="#f3f0ea" stroke="#2d3454" stroke-width="4"/>
