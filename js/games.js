@@ -36,6 +36,53 @@ function choiceHTML(opts) {
   return `<div class="options">${opts.map((o, k) => `<button class="opt" data-k="${k}">${o.html}</button>`).join('')}</div>`;
 }
 
+
+// ---------- helpers for part 2 (angles, clock, number line) ----------
+const ANGLE_TYPES = [{ k: 'right', name: 'ישרה' }, { k: 'acute', name: 'חדה' }, { k: 'obtuse', name: 'קהה' }, { k: 'straight', name: 'שטוחה' }];
+const angleType = (deg) => deg === 90 ? 'right' : deg === 180 ? 'straight' : deg < 90 ? 'acute' : 'obtuse';
+function angleSVG(deg, rot = 0, size = 220) {
+  const L = 90, c = 110, rad = (x) => x * Math.PI / 180;
+  const p = (a) => [c + L * Math.cos(rad(a)), c - L * Math.sin(rad(a))];
+  const [x1, y1] = p(rot), [x2, y2] = p(rot + deg);
+  let mark;
+  if (deg === 90) {
+    const s = 18, q1 = [c + s * Math.cos(rad(rot)), c - s * Math.sin(rad(rot))], q3 = [c + s * Math.cos(rad(rot + 90)), c - s * Math.sin(rad(rot + 90))];
+    mark = `<path d="M${q1} L${q1[0] + q3[0] - c},${q1[1] + q3[1] - c} L${q3}" fill="none" stroke="#22a6b3" stroke-width="4"/>`;
+  } else {
+    const r = 28, a1 = [c + r * Math.cos(rad(rot)), c - r * Math.sin(rad(rot))], a2 = [c + r * Math.cos(rad(rot + deg)), c - r * Math.sin(rad(rot + deg))];
+    mark = `<path d="M${a1} A${r},${r} 0 ${deg > 180 ? 1 : 0},0 ${a2}" fill="none" stroke="#ff8a3d" stroke-width="5"/>`;
+  }
+  return `<svg class="geo" viewBox="0 0 220 220" width="${size}" height="${size}"><path d="M${x1},${y1} L${c},${c} L${x2},${y2}" fill="none" stroke="#2d3454" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>${mark}<circle cx="${c}" cy="${c}" r="6" fill="#f05478"/></svg>`;
+}
+const handsAngle = (h, m) => { let a = Math.abs((h % 12) * 30 + m * 0.5 - m * 6) % 360; return a > 180 ? 360 - a : a; };
+function clockSVG(h, m, size = 220) {
+  const c = 110, R = 100, rad = (x) => x * Math.PI / 180;
+  let nums = '';
+  for (let i = 1; i <= 12; i++) nums += `<text x="${c + 78 * Math.sin(rad(i * 30))}" y="${c - 78 * Math.cos(rad(i * 30)) + 6}" text-anchor="middle" font-size="17" font-weight="800" fill="#2d3454">${i}</text>`;
+  let ticks = '';
+  for (let i = 0; i < 60; i++) { const r1 = i % 5 ? 94 : 90; ticks += `<line x1="${c + r1 * Math.sin(rad(i * 6))}" y1="${c - r1 * Math.cos(rad(i * 6))}" x2="${c + 98 * Math.sin(rad(i * 6))}" y2="${c - 98 * Math.cos(rad(i * 6))}" stroke="#2d3454" stroke-width="${i % 5 ? 1.5 : 3}"/>`; }
+  const ma = m * 6, ha = (h % 12) * 30 + m * 0.5;
+  return `<svg class="geo" viewBox="0 0 220 220" width="${size}" height="${size}"><circle cx="${c}" cy="${c}" r="${R}" fill="#fff" stroke="#2d3454" stroke-width="6"/>${ticks}${nums}
+    <line x1="${c}" y1="${c}" x2="${c + 72 * Math.sin(rad(ma))}" y2="${c - 72 * Math.cos(rad(ma))}" stroke="#22a6b3" stroke-width="6" stroke-linecap="round"/>
+    <line x1="${c}" y1="${c}" x2="${c + 48 * Math.sin(rad(ha))}" y2="${c - 48 * Math.cos(rad(ha))}" stroke="#f05478" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="${c}" cy="${c}" r="7" fill="#2d3454"/></svg>`;
+}
+const clockTime = (h, m) => `${h}:${String(m).padStart(2, '0')}`;
+function numlineSVG(from, to, ticks, labels, arrowAt = null, mid = false, marker = null) {
+  // left = small, right = big (numbers grow to the right)
+  const x0 = 24, x1 = 336, y = 60, X = (v) => x0 + (x1 - x0) * (v - from) / (to - from);
+  let s = `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="#2d3454" stroke-width="4"/>`;
+  for (let i = 0; i <= ticks; i++) {
+    const v = from + (to - from) * i / ticks, x = X(v), big = labels.includes(i);
+    s += `<line x1="${x}" y1="${y - (big ? 14 : 8)}" x2="${x}" y2="${y + (big ? 14 : 8)}" stroke="#2d3454" stroke-width="${big ? 3 : 2}"/>`;
+    if (big) s += `<text x="${x}" y="${y + 36}" text-anchor="middle" font-size="14" font-weight="800" fill="#22a6b3">${fmt(v)}</text>`;
+  }
+  if (mid) { const xm = X((from + to) / 2); s += `<line x1="${xm}" y1="${y - 20}" x2="${xm}" y2="${y + 20}" stroke="#f05478" stroke-width="3" stroke-dasharray="4 3"/><text x="${xm}" y="${y - 26}" text-anchor="middle" font-size="12" font-weight="800" fill="#f05478">אמצע</text>`; }
+  if (arrowAt !== null) { const xa = X(from + (to - from) * arrowAt / ticks); s += `<path d="M${xa},${y - 14} l-9,-16 h18 z" fill="#ff8a3d"/>`; }
+  if (marker !== null) { const xm = X(marker); s += `<g transform="translate(${xm},${y - 22})"><path d="M0,14 L-7,0 H7 Z" fill="#ff8a3d"/><text y="-6" text-anchor="middle" font-size="14" font-weight="800" fill="#ff8a3d">${fmt(marker)}</text></g>`; }
+  return `<svg class="geo numline" viewBox="0 0 360 110" direction="ltr">${s}</svg>`;
+}
+
 const GAME_TYPES = {
   // ---------- mission 1: fractions on the rocket body ----------
   fill: {
@@ -183,6 +230,93 @@ const GAME_TYPES = {
     check: (card, R, tries, k) => {
       const where = ['ליד החלון', 'ליד המעבר', 'באמצע'][R.ask % 3];
       return { ok: R._opts[k].correct, hint: 'רמז: המושבים ליד החלון הם כפולות של 3 (3, 6, 9…)', msg: `מושב ${R.ask} – ${where}` };
+    }
+  },
+
+
+  // ---------- part 2: angles & clock ----------
+  angle: {
+    choice: true,
+    html: (R) => { R._opts = ANGLE_TYPES.map(o => ({ html: o.name, correct: o.k === angleType(R.deg) }));
+      return `<div class="prompt">${R.prompt || 'איזו זווית זו?'}</div><div class="center">${angleSVG(R.deg, R.rot || 0)}</div>${choiceHTML(R._opts)}`; },
+    check: (card, R, tries, k) => ({ ok: R._opts[k].correct, hint: R.deg < 180 ? 'רמז: השוו לפינה של דף – זווית ישרה' : 'רמז: שתי הצלעות על קו אחד', msg: `זווית ${ANGLE_TYPES.find(o => o.k === angleType(R.deg)).name}` })
+  },
+  clock: {
+    choice: true,
+    html: (R) => { const deg = handsAngle(R.h, R.m); R._deg = deg;
+      R._opts = ANGLE_TYPES.map(o => ({ html: o.name, correct: o.k === angleType(Math.round(deg)) }));
+      return `<div class="prompt">השעה <span class="ltr num-big">${clockTime(R.h, R.m)}</span>. איזו זווית יש בין המחוגים?</div><div class="center">${clockSVG(R.h, R.m)}</div>${choiceHTML(R._opts)}`; },
+    check: (card, R, tries, k) => ({ ok: R._opts[k].correct, hint: 'רמז: כל מספר בשעון שווה 30°. זווית ישרה = 3 מספרים', msg: `הזווית היא ${Math.round(R._deg)}°` })
+  },
+
+  // ---------- part 2: number line & rounding ----------
+  numline: {
+    choice: true,
+    html: (R) => { const step = (R.to - R.from) / R.ticks, v = R.from + step * R.at;
+      R._opts = shuffle([...new Set([v, v + step, v - step, R.from + step * 10 * R.at / R.ticks + (step === 1 ? 2 : step * 2)])].filter(x => x >= 0).slice(0, 4)).map(x => ({ html: `<span class="ltr">${fmt(x)}</span>`, correct: x === v }));
+      if (!R._opts.some(o => o.correct)) R._opts[0] = { html: `<span class="ltr">${fmt(v)}</span>`, correct: true };
+      return `<div class="prompt">איזה מספר מסמן החץ?</div><div class="center">${numlineSVG(R.from, R.to, R.ticks, [0, R.ticks], R.at)}</div>${choiceHTML(R._opts)}`; },
+    check: (card, R, tries, k) => ({ ok: R._opts[k].correct, hint: `רמז: מ־${fmt(R.from)} עד ${fmt(R.to)} יש ${R.ticks} קפיצות. כמה כל קפיצה?`, msg: `כל קפיצה היא ${fmt((R.to - R.from) / R.ticks)}` }),
+  },
+  round: {
+    choice: true,
+    html: (R) => { const lo = Math.floor(R.n / R.to) * R.to, hi = lo + R.to, ans = R.n - lo >= R.to / 2 ? hi : lo;
+      R._ans = ans;
+      R._opts = [lo, hi].map(x => ({ html: `<span class="ltr">${fmt(x)}</span>`, correct: x === ans }));
+      const name = { 10: 'לעשרות', 100: 'למאות', 1000: 'לאלפים', 10000: 'לעשרות אלפים' }[R.to];
+      return `<div class="prompt">עגלו ${name}: <span class="ltr num-big">${fmt(R.n)}</span></div><div class="center">${numlineSVG(lo, hi, 10, [0, 10], null, true, R.n)}</div>${choiceHTML(R._opts)}`; },
+    check: (card, R, tries, k) => ({ ok: R._opts[k].correct, hint: 'רמז: האם המספר לפני האמצע או אחריו? בדיוק באמצע – מעגלים למעלה', msg: `${fmt(R.n)} ≈ ${fmt(R._ans)}` })
+  },
+
+  // ---------- part 2: vertical addition / subtraction ----------
+  digits: {
+    html: (R) => {
+      const res = R.op === '+' ? R.a + R.b : R.a - R.b, len = String(Math.max(R.a, res)).length;
+      R._res = res; R._len = len;
+      const row = (n) => String(n).padStart(len, ' ').split('').map(ch => `<span>${ch.trim()}</span>`).join('');
+      let wheels = ''; for (let i = 0; i < len; i++) wheels += `<button class="wheel" data-i="${i}"><b>?</b><small>▲</small></button>`;
+      return `<div class="prompt">${R.prompt || 'פתרו במאונך – לחצו על כל ספרה כדי לשנות אותה'}</div>
+        <div class="vert ltr-row" style="--n:${len}"><div class="vrow">${row(R.a)}</div><div class="vrow"><em>${R.op === '+' ? '+' : '−'}</em>${row(R.b)}</div><div class="vline"></div><div class="vrow wheels">${wheels}</div></div>
+        <div class="stick-label">לחיצה מעלה את הספרה ב־1 (אחרי 9 חוזרים ל־0)</div>`;
+    },
+    bind: (card, R) => {
+      card._d = Array(R._len).fill(null);
+      $$('.wheel', card).forEach(w => w.onclick = () => { const i = +w.dataset.i; card._d[i] = card._d[i] === null ? 0 : (card._d[i] + 1) % 10; $('b', w).textContent = card._d[i]; Sound.pop(); });
+    },
+    check: (card, R, tries) => {
+      const want = String(R._res).padStart(R._len, '0').split('').map(Number);
+      const got = card._d.map(x => x === null ? 0 : x);
+      const wrong = [];
+      want.forEach((dg, i) => { if (dg !== got[i]) wrong.push(R._len - 1 - i); });
+      const names = ['האחדות', 'העשרות', 'המאות', 'האלפים', 'עשרות האלפים', 'מאות האלפים'];
+      return { ok: !wrong.length, hint: wrong.length ? `בדקו את ספרת ${names[Math.min(...wrong)]}${tries >= 1 ? ' – אל תשכחו המרה!' : ''}` : '', msg: `<span class="ltr">${fmt(R.a)} ${R.op === '+' ? '+' : '−'} ${fmt(R.b)} = ${fmt(R._res)}</span>` };
+    }
+  },
+
+  // ---------- part 2: generic multiple choice (generator) & sorting ----------
+  mc: {
+    choice: true,
+    html: (R) => { const q = R.gen(); R._q = q;
+      return `<div class="prompt">${q.prompt}</div>${q.extra || ''}${choiceHTML(q.options)}`; },
+    check: (card, R, tries, k) => ({ ok: R._q.options[k].correct, hint: R._q.hint || 'נסו שוב – חשבו לאט', msg: R._q.why || '' })
+  },
+  sort: {
+    html: (R) => { const card_nums = shuffle(R.nums);
+      return `<div class="prompt">${R.prompt || 'לחצו על המספרים מהקטן לגדול'}</div>
+        <div class="sorted" id="sorted"></div><div class="parts">${card_nums.map(n => `<button class="chip" data-n="${n}"><span class="ltr">${fmt(n)}</span></button>`).join('')}</div>
+        <div class="row" style="margin-top:8px"><button class="btn ghost" id="sortReset" style="padding:8px 18px;font-size:1rem">התחלה מחדש</button></div>`; },
+    bind: (card, R) => {
+      card._seq = [];
+      const upd = () => { $('#sorted', card).innerHTML = card._seq.map(n => `<span class="ltr">${fmt(n)}</span>`).join(' &lt; ') || '&nbsp;'; };
+      $$('.chip', card).forEach(c => c.onclick = () => { if (c.disabled) return; c.disabled = true; card._seq.push(+c.dataset.n); Sound.pop(); upd(); });
+      $('#sortReset', card).onclick = () => { card._seq = []; $$('.chip', card).forEach(c => c.disabled = false); upd(); };
+      upd();
+    },
+    check: (card, R, tries) => {
+      const want = [...R.nums].sort((a, b) => a - b);
+      const ok = card._seq.length === want.length && card._seq.every((n, i) => n === want[i]);
+      if (!ok) { card._seq = []; $$('.chip', card).forEach(c => c.disabled = false); $('#sorted', card).innerHTML = '&nbsp;'; }
+      return { ok, hint: card._seq.length < want.length && !ok ? 'בחרו את כל המספרים, מהקטן לגדול' : 'רמז: קודם סופרים ספרות – למי יש פחות ספרות?', msg: `<span class="ltr">${want.map(fmt).join(' < ')}</span>` };
     }
   },
 

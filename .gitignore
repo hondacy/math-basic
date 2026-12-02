@@ -1,0 +1,4 @@
+tools/tests/shots/
+tools/video/out_*/
+tools/video/__pycache__/
+__pycache__/
