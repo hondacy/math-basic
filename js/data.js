@@ -26,7 +26,7 @@ const fractionsAQuestions = [
       seen.add(k); wrong.push([a, b]); if (wrong.length === 3) break;
     }
     return {
-      prompt: 'איזה חלק מהמקל צבוע?',
+      prompt: 'איזה חלק מגוף הטיל כבר בנוי?',
       visual: [{ parts: d, filled: n }],
       options: shuffle([{ html: F(n, d), correct: true }, ...wrong.map(([a, b]) => ({ html: F(a, b) }))])
     };
@@ -36,7 +36,7 @@ const fractionsAQuestions = [
     const d = pick([3, 6, 4, 5]);
     const others = shuffle(Object.keys(WORDS).map(Number).filter(x => x !== d && x <= 8)).slice(0, 3);
     return {
-      prompt: `מחלקים מקל ל־${d} חלקים שווים. איך נקרא כל חלק?`,
+      prompt: `מחלקים גוף טיל ל־${d} חלקים שווים. איך נקרא כל חלק?`,
       visual: [{ parts: d, filled: 1 }],
       options: shuffle([{ html: WORDS[d], correct: true }, ...others.map(o => ({ html: WORDS[o] }))])
     };
@@ -69,7 +69,7 @@ const fractionsAQuestions = [
     const plural = { 3: 'שלישים', 4: 'רבעים', 5: 'חמישיות', 6: 'שישיות', 8: 'שמיניות' }[d];
     const opts = shuffle([...new Set([d, d + 1, d - 1, d * 2])]).slice(0, 4);
     return {
-      prompt: `כמה ${plural} יש במקל שלם אחד?`,
+      prompt: `כמה ${plural} יש בגוף טיל שלם אחד?`,
       options: opts.map(x => ({ html: String(x), correct: x === d }))
     };
   },
@@ -77,7 +77,7 @@ const fractionsAQuestions = [
   () => {
     const d = pick([3, 6]); const n = rnd(1, d - 1);
     return {
-      prompt: 'איזה מספר מתאים לציור?',
+      prompt: 'כמה טילים בנינו? בחרו את המספר המתאים',
       visual: [{ parts: 1, filled: 1, color: '#7c5cd6' }, { parts: d, filled: n }],
       options: shuffle([
         { html: M(1, n, d), correct: true },
@@ -91,8 +91,8 @@ const fractionsAQuestions = [
   () => {
     const [n, d, more] = pick([[1, 3, false], [2, 3, true], [1, 6, false], [5, 6, true], [4, 6, true], [2, 6, false]]);
     return {
-      prompt: `${F(n, d)} — האם זה יותר מחצי מקל או פחות?`,
-      visual: [{ parts: 2, filled: 1, color: '#7c5cd6', label: 'חצי מקל' }, { parts: d, filled: n, label: LTR(F(n, d)) }],
+      prompt: `${F(n, d)} — האם זה יותר מחצי טיל או פחות?`,
+      visual: [{ parts: 2, filled: 1, color: '#7c5cd6', label: 'חצי טיל' }, { parts: d, filled: n, label: LTR(F(n, d)) }],
       options: [{ html: 'יותר מחצי', correct: more }, { html: 'פחות מחצי', correct: !more }]
     };
   },
@@ -106,15 +106,19 @@ const fractionsAQuestions = [
   }
 ];
 
+// Each chapter = a mission that installs one part of the Arrow rocket.
 const STATIONS = [
   {
     id: 'fractions-a',
     title: 'שברים – חלק א׳',
-    emoji: '🍕',
+    mission: 'גוף הטיל',
+    part: 'body',
+    emoji: '🚀',
     color: '#ff8a3d',
+    intro: 'גוף הטיל הוא השלם. נבנה אותו חלק אחרי חלק – ונלמד שברים בדרך!',
     video: { src: 'videos/shlishim-veshishiyot.mp4', poster: 'videos/shlishim-veshishiyot.jpg', title: 'שלישים ושישיות' },
     game: {
-      title: 'משחק המקלות',
+      title: 'בונים את גוף הטיל',
       rounds: [
         { type: 'fill', parts: 3, n: 1 },
         { type: 'fill', parts: 3, n: 2 },
@@ -128,10 +132,10 @@ const STATIONS = [
         { type: 'fill', parts: 6, n: 6 }
       ]
     },
-    quiz: { title: 'חידון', count: 8, generators: fractionsAQuestions }
+    quiz: { title: 'בדיקת המהנדסים', count: 8, generators: fractionsAQuestions }
   },
-  { id: 'million', title: 'המספרים עד מיליון', emoji: '🔢', color: '#22a6b3' },
-  { id: 'gematria', title: 'גימטרייה', emoji: '🔤', color: '#7c5cd6' },
-  { id: 'detective', title: 'מושית הבלשית', emoji: '🔍', color: '#f05478' },
-  { id: 'odd-one', title: 'יוצא מן הכלל', emoji: '🧩', color: '#3cb371' }
+  { id: 'million', title: 'המספרים עד מיליון', mission: 'מנוע הדלק', part: 'engine', emoji: '⛽', color: '#22a6b3' },
+  { id: 'gematria', title: 'גימטרייה', mission: 'קוד השיגור', part: 'nose', emoji: '🔐', color: '#7c5cd6' },
+  { id: 'detective', title: 'מושית הבלשית', mission: 'מערכת הניווט', part: 'fins', emoji: '🧭', color: '#f05478' },
+  { id: 'odd-one', title: 'יוצא מן הכלל', mission: 'בדיקה לפני שיגור', part: 'flame', emoji: '✅', color: '#3cb371' }
 ];

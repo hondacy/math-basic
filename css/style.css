@@ -110,17 +110,34 @@ h2 { font-size: 1.5rem; margin: 8px 0 12px; text-align: center; }
 .progress { height: 14px; background: #efe6d6; border-radius: 999px; overflow: hidden; margin: 4px 0 16px; }
 .progress > div { height: 100%; background: linear-gradient(90deg, var(--yellow), var(--orange)); border-radius: 999px; transition: width .4s; }
 .prompt { font-size: 1.35rem; font-weight: 800; text-align: center; margin: 6px 0 14px; line-height: 1.6; }
+.rocket {
+  --h: 76px;
+  position: relative; display: flex; align-items: center; direction: rtl;
+  margin: calc(var(--h) * .5) 0; padding-right: 4px;
+}
+.rocket.small { --h: 52px; margin: calc(var(--h) * .45) 0; }
+.rocket .stick { position: relative; z-index: 1; flex: 1; }
+.rocket .nose {
+  flex: 0 0 calc(var(--h) * .85); height: var(--h); margin-right: -6px;
+  background: var(--pink); clip-path: polygon(100% 0, 0 50%, 100% 100%);
+}
+.rocket .tail { flex: 0 0 10px; height: calc(var(--h) * .45); background: var(--ink); border-radius: 3px 0 0 3px; }
+.rocket::before, .rocket::after {
+  content: ''; position: absolute; right: 2px; width: calc(var(--h) * .75); height: calc(var(--h) * .5);
+  background: var(--purple); z-index: 0;
+}
+.rocket::before { top: calc(50% - var(--h) / 2 - var(--h) * .5 + 4px); clip-path: polygon(30% 100%, 100% 100%, 75% 0, 0 0); }
+.rocket::after { top: calc(50% + var(--h) / 2 - 4px); clip-path: polygon(30% 0, 100% 0, 75% 100%, 0 100%); }
 .stick {
   display: flex; flex-direction: row; direction: rtl;
   border: 5px solid var(--ink); border-radius: 16px; overflow: hidden;
-  height: 76px; margin: 12px 0; background: #fff;
+  height: var(--h, 76px); background: #fff;
 }
 .stick .seg {
   flex: 1; border: none; border-inline-start: 4px solid var(--ink); background: #fff;
   transition: background .15s, transform .15s; padding: 0;
 }
 .stick .seg:first-child { border-inline-start: none; }
-.stick.small { height: 54px; }
 .stick.readonly .seg { cursor: default; }
 .stick-label { text-align: center; color: var(--muted); font-weight: 600; margin-top: -4px; }
 .feedback { min-height: 2.2em; text-align: center; font-size: 1.25rem; font-weight: 800; margin-top: 10px; }
@@ -169,6 +186,16 @@ input.gate { font-size: 1.4rem; padding: 10px; width: 120px; text-align: center;
 @media (max-width: 420px) {
   h1 { font-size: 1.6rem; }
   .prompt { font-size: 1.2rem; }
-  .stick { height: 64px; }
+  .rocket { --h: 64px; }
+  .rocket.small { --h: 46px; }
+  .brand { font-size: 1.05rem; }
   .opt { font-size: 1.2rem; }
 }
+
+/* rocket build on the map */
+.rocket-build { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 6px 0 4px; }
+.rocket-svg { width: 92px; height: auto; filter: drop-shadow(0 6px 0 rgba(45,52,84,.12)); }
+.rocket-svg.big { width: 120px; margin: 6px auto; animation: lift 2.4s ease-in-out infinite; }
+@keyframes lift { 50% { transform: translateY(-10px); } }
+.build-text { max-width: 220px; color: var(--muted); line-height: 1.5; }
+.build-text b { color: var(--ink); font-size: 1.15rem; }

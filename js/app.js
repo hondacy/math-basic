@@ -51,7 +51,8 @@ function stickHTML({ parts, filled = 0, color, readonly = false, small = false }
       ? `<div class="seg" style="background:${on ? col : '#fff'}"></div>`
       : `<button class="seg" data-i="${i}" data-on="${on ? 1 : 0}" aria-label="חלק ${i + 1}" style="background:${on ? col : '#fff'}"></button>`;
   }
-  return `<div class="stick ${readonly ? 'readonly' : ''} ${small ? 'small' : ''}" data-color="${col}">${segs}</div>`;
+  return `<div class="rocket ${small ? 'small' : ''}"><div class="tail"></div>` +
+    `<div class="stick ${readonly ? 'readonly' : ''}" data-color="${col}">${segs}</div><div class="nose"></div></div>`;
 }
 function bindStick(el) {
   const col = el.dataset.color;
@@ -65,19 +66,37 @@ function bindStick(el) {
 }
 const countOn = (el) => $$('.seg', el).filter(b => b.dataset.on === '1').length;
 
+// rocket picture: parts light up as missions are completed
+function rocketSVG(done, big = false) {
+  const on = (p, c) => done.includes(p) ? `fill="${c}" stroke="#2d3454"` : `fill="#ece3d3" stroke="#c9bda8" stroke-dasharray="5 4"`;
+  return `<svg class="rocket-svg ${big ? 'big' : ''}" viewBox="0 0 120 260" role="img" aria-label="טיל החץ">
+    <path d="M42 214 Q60 258 78 214 Z" ${on('flame', '#ffc83c')} stroke-width="3"/>
+    <path d="M30 128 L30 192 L8 216 L8 160 Z" ${on('fins', '#7c5cd6')} stroke-width="4" stroke-linejoin="round"/>
+    <path d="M90 128 L90 192 L112 216 L112 160 Z" ${on('fins', '#7c5cd6')} stroke-width="4" stroke-linejoin="round"/>
+    <rect x="36" y="182" width="48" height="32" rx="6" ${on('engine', '#22a6b3')} stroke-width="4"/>
+    <rect x="30" y="70" width="60" height="114" rx="8" ${on('body', '#ff8a3d')} stroke-width="4"/>
+    ${done.includes('body') ? '<circle cx="60" cy="110" r="13" fill="#fff" stroke="#2d3454" stroke-width="4"/>' : ''}
+    <path d="M60 8 L92 72 L28 72 Z" ${on('nose', '#f05478')} stroke-width="4" stroke-linejoin="round"/>
+  </svg>`;
+}
+
 // ---------- screens ----------
 function viewMap() {
   activeStation = null;
-  let html = `<h1>המסע שלי</h1><p class="sub">בחרו תחנה והתחילו לשחק!</p><div class="map">`;
+  const doneParts = STATIONS.filter(st => hasContent(st) && complete(st)).map(st => st.part);
+  let html = `<h1>בונים את טיל החץ!</h1>
+    <div class="rocket-build">${rocketSVG(doneParts)}
+      <div class="build-text"><b>${doneParts.length} מתוך ${STATIONS.length}</b> חלקים הותקנו בטיל.<br>כל משימה מוסיפה לטיל חלק חדש.</div></div>
+    <div class="map">`;
   STATIONS.forEach((st, i) => {
     const ok = unlocked(i) && hasContent(st);
     const p = sp(st.id);
     const stars = (p.game.stars || 0) + (p.quiz.stars || 0);
-    const meta = !hasContent(st) ? 'בקרוב…' : !ok ? '🔒 סיימו את התחנה הקודמת' : complete(st) ? `הושלם! ${stars} ⭐` : stars ? `בדרך… ${stars} ⭐` : 'מוכן לשחק';
+    const meta = `${st.title} · ` + (!hasContent(st) ? 'בקרוב…' : !ok ? '🔒 סיימו את המשימה הקודמת' : complete(st) ? `הותקן! ${stars} ⭐` : stars ? `בעבודה… ${stars} ⭐` : 'מוכנים להתחיל');
     if (i > 0) html += `<div class="path"></div>`;
     html += `<button class="station ${ok ? '' : 'locked'}" ${ok ? `data-go="#/s/${st.id}"` : 'disabled'}>
       <div class="bubble" style="background:${st.color}">${ok || !hasContent(st) ? st.emoji : '🔒'}</div>
-      <div class="info"><div class="title">${i + 1}. ${st.title}</div><div class="meta">${meta}</div></div>
+      <div class="info"><div class="title">משימה ${i + 1}: ${st.mission}</div><div class="meta">${meta}</div></div>
     </button>`;
   });
   html += `</div>
@@ -92,10 +111,10 @@ function viewStation(id) {
   activeStation = id;
   const p = sp(id); p.last = Date.now(); save();
   const steps = [];
-  if (st.video) steps.push({ key: 'video', title: 'צופים בסרטון', meta: st.video.title, done: p.video, color: '#7c5cd6' });
-  if (st.game) steps.push({ key: 'game', title: st.game.title, meta: p.game.stars ? starsHTML(p.game.stars) : 'צובעים מקלות', done: p.game.stars > 0, color: '#ff8a3d' });
+  if (st.video) steps.push({ key: 'video', title: 'תדריך משימה (סרטון)', meta: st.video.title, done: p.video, color: '#7c5cd6' });
+  if (st.game) steps.push({ key: 'game', title: st.game.title, meta: p.game.stars ? starsHTML(p.game.stars) : 'מרכיבים חלקים בגוף הטיל', done: p.game.stars > 0, color: '#ff8a3d' });
   if (st.quiz) steps.push({ key: 'quiz', title: st.quiz.title, meta: p.quiz.stars ? starsHTML(p.quiz.stars) : `${st.quiz.count} שאלות`, done: p.quiz.stars > 0, color: '#22a6b3' });
-  h(`<h1>${st.emoji} ${st.title}</h1><p class="sub">שלושה שלבים – בסדר הזה</p>
+  h(`<h1>משימה ${STATIONS.indexOf(st) + 1}: ${st.mission}</h1><p class="sub">${st.title}<br>${st.intro || ''}</p>
     <div class="steps">${steps.map((s, i) => `
       <button class="step ${s.done ? 'done' : ''}" data-go="#/s/${id}/${s.key}">
         <div class="num" style="background:${s.color}"><span>${i + 1}</span></div>
@@ -109,13 +128,13 @@ function viewVideo(id) {
   h(`<h2>🎬 ${st.video.title}</h2>
     <div class="video-wrap"><video id="vid" src="${st.video.src}" poster="${st.video.poster || ''}" controls playsinline preload="metadata"></video></div>
     <div class="row">
-      <button class="btn green" id="next" ${p.video ? '' : 'disabled'}>המשך למשחק ▶</button>
+      <button class="btn green" id="next" ${p.video ? '' : 'disabled'}>לעבודה! ▶</button>
     </div>
-    <p class="sub" id="hint" style="margin-top:12px">${p.video ? '' : 'צפו בסרטון עד הסוף כדי להמשיך'}</p>`);
+    <p class="sub" id="hint" style="margin-top:12px">${p.video ? '' : 'צפו בתדריך עד הסוף כדי להתחיל לבנות'}</p>`);
   const v = $('#vid');
   const done = () => {
     if (!p.video) { p.video = true; save(); Sound.good(); }
-    $('#next').disabled = false; $('#hint').textContent = 'מעולה! אפשר להמשיך';
+    $('#next').disabled = false; $('#hint').textContent = 'קיבלתם את התדריך – אפשר להתחיל לבנות!';
   };
   v.addEventListener('ended', done);
   v.addEventListener('timeupdate', () => { if (v.duration && v.currentTime / v.duration > 0.9) done(); });
@@ -132,18 +151,18 @@ function viewGame(id) {
     roundMistakes = 0;
     let body;
     if (R.type === 'fill') {
-      const msg = R.n === R.parts ? `צבעו את כל המקל – ${LTR(F(R.n, R.parts))}` : `צבעו ${LTR(F(R.n, R.parts))} מהמקל`;
+      const msg = R.n === R.parts ? `בנו את כל גוף הטיל – ${LTR(F(R.n, R.parts))}` : `בנו ${LTR(F(R.n, R.parts))} מגוף הטיל`;
       body = `<div class="prompt">${msg}</div>${stickHTML({ parts: R.parts })}
-        <div class="stick-label">המקל מחולק ל־${R.parts} חלקים שווים. לחצו על חלק כדי לצבוע.</div>`;
+        <div class="stick-label">גוף הטיל מחולק ל־${R.parts} חלקים שווים. לחצו על חלק כדי להרכיב אותו.</div>`;
     } else {
       const [tp, tn] = R.top;
-      body = `<div class="prompt">צבעו את המקל התחתון כך שיהיה <u>שווה</u> לעליון</div>
+      body = `<div class="prompt">בנו בטיל התחתון חלק <u>שווה</u> למה שבנוי בטיל העליון</div>
         ${stickHTML({ parts: tp, filled: tn, readonly: true, small: true })}
         <div class="stick-label">${LTR(F(tn, tp))}</div>
         ${stickHTML({ parts: R.bottom })}
-        <div class="stick-label">המקל התחתון מחולק ל־${R.bottom} חלקים</div>`;
+        <div class="stick-label">הטיל התחתון מחולק ל־${R.bottom} חלקים</div>`;
     }
-    h(`<h2>🍕 ${st.game.title}</h2>
+    h(`<h2>🔧 ${st.game.title}</h2>
       <div class="progress"><div style="width:${(r / rounds.length) * 100}%"></div></div>
       <div class="card" id="card">${body}
         <div class="feedback" id="fb"></div>
@@ -160,14 +179,14 @@ function viewGame(id) {
     let ok, hint = '';
     if (R.type === 'fill') {
       ok = c === R.n;
-      hint = c > R.n ? 'צבעתם יותר מדי חלקים' : 'צריך לצבוע עוד';
-      if (roundMistakes >= 1) hint = `המונה הוא ${R.n} – צבעו ${R.n} חלקים בדיוק`;
+      hint = c > R.n ? 'הרכבתם יותר מדי חלקים' : 'צריך להרכיב עוד';
+      if (roundMistakes >= 1) hint = `המונה הוא ${R.n} – הרכיבו ${R.n} חלקים בדיוק`;
     } else {
       const [tp, tn] = R.top;
       ok = c * tp === tn * R.bottom;
       const need = tn * R.bottom / tp;
-      hint = c * tp > tn * R.bottom ? 'יותר מדי – השוו לאורך הצבוע למעלה' : 'עוד קצת – השוו לאורך הצבוע למעלה';
-      if (roundMistakes >= 1) hint = `רמז: צריך ${need} חלקים צבועים`;
+      hint = c * tp > tn * R.bottom ? 'יותר מדי – השוו לאורך הבנוי בטיל העליון' : 'עוד קצת – השוו לאורך הבנוי בטיל העליון';
+      if (roundMistakes >= 1) hint = `רמז: צריך ${need} חלקים בנויים`;
     }
     if (ok) {
       Sound.good();
@@ -188,11 +207,11 @@ function viewGame(id) {
     const stars = mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1;
     const p = sp(id); p.game.plays++; p.game.stars = Math.max(p.game.stars, stars); save();
     Sound.win(); confetti();
-    h(`<h1>סיימתם את המשחק!</h1>
+    h(`<h1>גוף הטיל הורכב! 🔧</h1>
       <div class="result-stars">${starsHTML(stars)}</div>
       <p class="sub">${mistakes === 0 ? 'בלי אף טעות – אלופים!' : `${mistakes} טעויות בדרך – וזה בסדר, ככה לומדים`}</p>
       <div class="row">
-        <button class="btn green" data-go="#/s/${id}/quiz">לחידון ▶</button>
+        <button class="btn green" data-go="#/s/${id}/quiz">לבדיקת המהנדסים ▶</button>
         <button class="btn ghost" id="again">שוב 🔁</button>
       </div>`);
     $('#again').onclick = () => viewGame(id);
@@ -250,12 +269,14 @@ function viewQuiz(id) {
     p.mistakes = [...wrongList.map(t => ({ t, at: Date.now() })), ...p.mistakes].slice(0, 15);
     save();
     if (stars > 0) { Sound.win(); confetti(stars * 40); }
-    h(`<h1>${stars === 3 ? 'מושלם! 🏆' : stars > 0 ? 'כל הכבוד!' : 'כמעט! ננסה שוב?'}</h1>
+    const doneNow = complete(st);
+    h(`<h1>${stars === 0 ? 'כמעט! ננסה שוב?' : doneNow ? `משימה הושלמה! 🚀` : 'כל הכבוד!'}</h1>
+      ${stars > 0 && doneNow ? `<p class="sub" style="font-size:1.2rem">${st.mission} הותקן בטיל החץ!</p><div class="center">${rocketSVG(STATIONS.filter(x => hasContent(x) && complete(x)).map(x => x.part), true)}</div>` : ''}
       <div class="result-stars">${starsHTML(stars)}</div>
       <p class="sub" style="font-size:1.3rem">${score} תשובות נכונות מתוך ${n}</p>
       <div class="row">
-        <button class="btn green" data-go="#/">למפה 🗺️</button>
-        <button class="btn ghost" id="again">חידון חדש 🔁</button>
+        <button class="btn green" data-go="#/">לטיל שלי 🚀</button>
+        <button class="btn ghost" id="again">בדיקה חדשה 🔁</button>
       </div>`);
     $('#again').onclick = () => viewQuiz(id);
   }
